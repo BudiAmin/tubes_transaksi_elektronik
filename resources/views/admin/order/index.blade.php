@@ -371,7 +371,7 @@
                         <x-slot name="pagination">
                             {{ $orders->onEachSide(1)->links('pagination::bootstrap-5') }}
                         </x-slot>
-                    </x-table-layout>
+                    </x-data-table>
                 </div>
                 <!-- /.container-fluid -->
             </div>

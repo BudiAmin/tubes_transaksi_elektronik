@@ -73,7 +73,7 @@ class UserDashboardController extends Controller
 
 // ---------------- Data untuk menampilkan detail pembayaran user ---------------------------
         $detailPembayaran = Order::where('user_id', $userId)
-            ->with('user')
+            ->with(['user', 'kontrak', 'sertifikat'])
             ->get();
 // ---------------- Data untuk menampilkan detail pembayaran user selesai ---------------------------
 

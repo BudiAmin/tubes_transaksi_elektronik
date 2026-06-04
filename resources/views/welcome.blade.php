@@ -8,7 +8,9 @@
     <meta name="description"
         content="Sistem manajemen kurban untuk pengelolaan hewan kurban, pendaftaran peserta, dan distribusi daging kurban secara transparan dan mudah.">
     <meta name="keywords" content="kurban, qurban, idul adha, manajemen kurban, hewan kurban, daging kurban">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="stylesheet" href="{{ asset('css/styles.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link
         href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap"
         rel="stylesheet">
@@ -153,6 +155,74 @@
         </div>
     </section>
 
+    <!-- Deteksi Uang Section -->
+    <section id="deteksi-uang" class="section">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Deteksi <span class="text-primary">Uang Asli / Palsu</span></h2>
+                <p class="section-subtitle">Gunakan kamera atau upload gambar untuk mendeteksi keaslian uang dengan YOLO</p>
+            </div>
+
+            <div class="deteksi-container">
+                <div class="deteksi-row">
+                    <div class="deteksi-col">
+                        <div class="deteksi-card">
+                            <div class="deteksi-card-header">
+                                <h3><i class="fas fa-camera"></i> Kamera</h3>
+                            </div>
+                            <div class="deteksi-card-body">
+                                <video id="video" class="deteksi-video" autoplay playsinline></video>
+                                <canvas id="canvas" class="deteksi-canvas" style="display:none"></canvas>
+                            </div>
+                            <div class="deteksi-card-footer">
+                                <button class="btn-camera" onclick="bukaKamera()">
+                                    <i class="fas fa-camera"></i> Buka Kamera
+                                </button>
+                                <button class="btn-capture" onclick="ambilFoto()" disabled id="btnCapture">
+                                    <i class="fas fa-camera-retro"></i> Ambil Foto
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="deteksi-col">
+                        <div class="deteksi-card">
+                            <div class="deteksi-card-header">
+                                <h3><i class="fas fa-image"></i> Upload Gambar</h3>
+                            </div>
+                            <div class="deteksi-card-body">
+                                <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                                    <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                                    <p>Klik untuk pilih gambar</p>
+                                    <p class="upload-hint">JPEG, PNG, WEBP (max 5MB)</p>
+                                    <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="previewFile(event)">
+                                </div>
+                                <img id="preview" class="deteksi-preview" style="display:none" />
+                                <canvas id="resultCanvas" class="deteksi-canvas" style="display:none"></canvas>
+                            </div>
+                            <div class="deteksi-card-footer">
+                                <button class="btn-detect" onclick="deteksiUang()" id="btnDetect" disabled>
+                                    <i class="fas fa-search"></i> Deteksi Uang
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="hasilDeteksi" class="deteksi-hasil" style="display:none">
+                    <div class="hasil-card">
+                        <div class="hasil-icon" id="hasilIcon">
+                            <i class="fas fa-spinner fa-spin"></i>
+                        </div>
+                        <div class="hasil-text">
+                            <h3 id="hasilLabel">Memproses...</h3>
+                            <p id="hasilConfidence">Confidence: -</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- Footer -->
     <footer class="footer">
         <div class="container">
@@ -188,6 +258,39 @@
     </footer>
 
     <script src="{{ asset('js/script.js') }}"></script>
+    <script src="{{ asset('js/deteksi-uang.js') }}"></script>
+
+    <style>
+        .deteksi-container { max-width: 900px; margin: 0 auto; }
+        .deteksi-row { display: flex; gap: 20px; flex-wrap: wrap; }
+        .deteksi-col { flex: 1; min-width: 280px; }
+        .deteksi-card { background: white; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); overflow: hidden; }
+        .deteksi-card-header { padding: 16px 20px; border-bottom: 1px solid #f0f0f0; }
+        .deteksi-card-header h3 { margin: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+        .deteksi-card-body { padding: 20px; min-height: 220px; display: flex; align-items: center; justify-content: center; }
+        .deteksi-card-footer { padding: 12px 20px; border-top: 1px solid #f0f0f0; display: flex; gap: 8px; flex-wrap: wrap; }
+        .deteksi-video { width: 100%; max-height: 300px; border-radius: 8px; background: #000; }
+        .deteksi-canvas { display: none; }
+        .deteksi-preview { max-width: 100%; max-height: 300px; border-radius: 8px; }
+        .upload-area { text-align: center; padding: 40px 20px; border: 2px dashed #ddd; border-radius: 12px; cursor: pointer; transition: all 0.3s; width: 100%; }
+        .upload-area:hover { border-color: #b8860b; background: #fefbf0; }
+        .upload-icon { font-size: 48px; color: #b8860b; margin-bottom: 10px; }
+        .upload-hint { font-size: 12px; color: #999; margin-top: 5px; }
+        .btn-camera, .btn-capture, .btn-detect { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; display: flex; align-items: center; gap: 6px; transition: all 0.2s; }
+        .btn-camera { background: #f0f0f0; color: #333; flex: 1; }
+        .btn-camera:hover { background: #e0e0e0; }
+        .btn-capture { background: #b8860b; color: white; flex: 1; }
+        .btn-capture:hover { background: #a0750a; }
+        .btn-capture:disabled { background: #ccc; cursor: not-allowed; }
+        .btn-detect { background: #b8860b; color: white; width: 100%; justify-content: center; }
+        .btn-detect:hover { background: #a0750a; }
+        .btn-detect:disabled { background: #ccc; cursor: not-allowed; }
+        .deteksi-hasil { margin-top: 20px; }
+        .hasil-card { display: flex; align-items: center; gap: 16px; background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .hasil-icon { font-size: 36px; }
+        .hasil-text h3 { margin: 0; font-size: 18px; }
+        .hasil-text p { margin: 4px 0 0; color: #666; font-size: 14px; }
+    </style>
 </body>
 
 </html>

@@ -5,3 +5,4 @@
 /.idea
 /storage/*.key
 .env
+public/storage

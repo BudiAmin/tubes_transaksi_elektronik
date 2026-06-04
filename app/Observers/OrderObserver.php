@@ -3,51 +3,34 @@
 namespace App\Observers;
 
 use App\Models\DanaDKM;
+use App\Models\Kontrak;
 use App\Models\Order;
 use App\Models\Penyembelihan;
 
 class OrderObserver
 {
-    /**
-     * Handle the Order "created" event.
-     */
     public function created(Order $order): void
     {
         //
     }
 
-    /**
-     * Handle the Order "updated" event.
-     */
     public function updated(Order $order)
     {
-        /**
-         * 1. Pastikan status benar-benar berubah
-         * 2. Pastikan status menjadi 'disetujui'
-         */
         if (
             $order->wasChanged('status') &&
             $order->status === 'disetujui'
         ) {
-            /**
-             * 3. Cegah duplikasi penyembelihan
-             */
             if ($order->penyembelihan()->exists()) {
                 return;
             }
 
-            /**
-             * 4. Insert ke tabel penyembelihan
-             */
+            $pelaksanaanId = $this->getPelaksanaanAktif();
+
             Penyembelihan::create([
                 'order_id'       => $order->id,
-                'pelaksanaan_id' => $this->getPelaksanaanAktif(),
+                'pelaksanaan_id' => $pelaksanaanId,
                 'status'         => 'menunggu penyembelihan',
             ]);
-
-            /**
-             * 4. Insert ke tabel dana dkm
-             */
 
             if ($order->tipe_pendaftaran === 'transfer') {
                 DanaDKM::create([
@@ -57,6 +40,38 @@ class OrderObserver
                     'keterangan'     => 'pembayaran kurban peserta ' . $order->user->name,
                 ]);
             }
+
+            $this->generateKontrak($order, $pelaksanaanId);
+        }
+    }
+
+    protected function generateKontrak(Order $order, ?int $pelaksanaanId)
+    {
+        $nomorKontrak = 'KTR/' . now()->format('Y/m/') . str_pad($order->id, 4, '0', STR_PAD_LEFT);
+
+        $kontrak = Kontrak::create([
+            'order_id' => $order->id,
+            'nomor_kontrak' => $nomorKontrak,
+        ]);
+
+        try {
+            $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.kontrak', [
+                'kontrak' => $kontrak,
+                'order' => $order,
+                'peserta' => $order->peserta,
+                'pelaksanaan' => \App\Models\Pelaksanaan::find($pelaksanaanId),
+            ]);
+
+            $filename = 'kontrak_' . $order->id . '_' . time() . '.pdf';
+            $path = 'kontrak/' . $filename;
+            $pdf->save(storage_path('app/public/' . $path));
+
+            $kontrak->update(['file_path' => $path]);
+        } catch (\Throwable $e) {
+            \Log::error('Generate Kontrak Error', [
+                'order_id' => $order->id,
+                'message' => $e->getMessage(),
+            ]);
         }
     }
 
@@ -67,26 +82,16 @@ class OrderObserver
             ->value('id');
     }
 
-
-    /**
-     * Handle the Order "deleted" event.
-     */
     public function deleted(Order $order): void
     {
         //
     }
 
-    /**
-     * Handle the Order "restored" event.
-     */
     public function restored(Order $order): void
     {
         //
     }
 
-    /**
-     * Handle the Order "force deleted" event.
-     */
     public function forceDeleted(Order $order): void
     {
         //

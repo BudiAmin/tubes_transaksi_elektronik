@@ -330,7 +330,7 @@
     <script src="{{ asset('vendor/chart.js/Chart.min.js') }}"></script>
 
     <!-- Page level custom scripts -->
-    <script src="{{ asset('js/admin/penyembelihan/waited.js') }}"></
+    <script src="{{ asset('js/admin/penyembelihan/waited.js') }}"></script>
 </body>
 
 </html>

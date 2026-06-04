@@ -67,11 +67,51 @@
                     <div class="card custom-card fade-in">
                         <div class="card-body">
                             <!-- Desktop Table View -->
-                            <table class="table table-hover mb-0">
-                                <h1 class="h3 mb-0 black text-center">
-                                    Buka diperangkat dimobile
-                                </h1>
-                            </table>
+                            <div class="d-none d-md-block">
+                                <div class="table-responsive shadow-sm rounded">
+                                    <table class="table table-hover align-middle mb-0">
+                                        <thead class="bg-light">
+                                            <tr>
+                                                <th class="text-center" width="5%">No</th>
+                                                <th>Nama Donatur</th>
+                                                <th>Jenis Hewan</th>
+                                                <th class="text-center">Total Hewan</th>
+                                                <th>Total Harga</th>
+                                                <th class="text-center">Status</th>
+                                                <th class="text-center" width="20%">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @forelse($orders as $item)
+                                                <tr>
+                                                    <td class="text-center align-middle">{{ $loop->iteration }}</td>
+                                                    <td class="align-middle"><span class="font-weight-bold text-dark">{{ $item->user->name }}</span></td>
+                                                    <td class="align-middle"><span class="custom-badge badge-weight">{{ $item->jenis_hewan }}</span></td>
+                                                    <td class="text-center align-middle"><span class="custom-badge badge-quantity">{{ $item->total_hewan }} ekor</span></td>
+                                                    <td class="align-middle text-success font-weight-bold">Rp {{ number_format($item->total_harga, 0, ',', '.') }}</td>
+                                                    <td class="text-center align-middle">
+                                                        <span class="badge badge-danger px-3 py-2"><i class="fas fa-times-circle mr-1"></i> Ditolak</span>
+                                                    </td>
+                                                    <td class="text-center align-middle">
+                                                        <div class="d-flex justify-content-center flex-wrap">
+                                                            <button type="button" class="btn btn-info btn-sm mx-1 mb-1" data-toggle="modal" data-target="#statusModal{{ $item->id }}">
+                                                                <i class="fas fa-info-circle mr-1"></i> Detail
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            @empty
+                                                <tr>
+                                                    <td colspan="7" class="text-center py-5 text-muted">
+                                                        <i class="fas fa-receipt fa-2x mb-3 d-block text-gray-300"></i>
+                                                        Tidak ada data pembayaran ditolak.
+                                                    </td>
+                                                </tr>
+                                            @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
 
                             <!-- Mobile Card View -->
                             <div class="d-md-none">
@@ -79,26 +119,12 @@
                                     <div class="mobile-payment-card fade-in">
                                         <div class="mobile-payment-header">
                                             <div>
-                                                <span
-                                                    class="font-weight-bold text-primary">#{{ $loop->iteration }}</span>
+                                                <span class="font-weight-bold text-primary">#{{ $loop->iteration }}</span>
                                             </div>
                                             <div>
-                                                @if ($item->status == 'menunggu verifikasi')
-                                                    <span class="mobile-payment-status"
-                                                        style="background-color: #fef3c7; color: #92400e;">
-                                                        <i class="fas fa-clock"></i> Menunggu Verifikasi
-                                                    </span>
-                                                @elseif($item->status == 'disetujui')
-                                                    <span class="mobile-payment-status"
-                                                        style="background-color: #d1fae5; color: #065f46;">
-                                                        <i class="fas fa-check-circle"></i> Terverifikasi
-                                                    </span>
-                                                @elseif($item->status == 'ditolak')
-                                                    <span class="mobile-payment-status"
-                                                        style="background-color: #fee2e2; color: #991b1b;">
-                                                        <i class="fas fa-times-circle"></i> Ditolak
-                                                    </span>
-                                                @endif
+                                                <span class="mobile-payment-status" style="background-color: #fee2e2; color: #991b1b;">
+                                                    <i class="fas fa-times-circle"></i> Ditolak
+                                                </span>
                                             </div>
                                         </div>
                                         <div class="mobile-payment-body">
@@ -111,10 +137,7 @@
                                             <div class="mobile-row">
                                                 <div>
                                                     <div class="mobile-label">Jenis Hewan</div>
-                                                    <div class="mobile-value">
-                                                        <span
-                                                            class="custom-badge badge-weight">{{ $item->jenis_hewan }}</span>
-                                                    </div>
+                                                    <div class="mobile-value"><span class="custom-badge badge-weight">{{ $item->jenis_hewan }}</span></div>
                                                 </div>
                                                 <div>
                                                     <div class="mobile-label">Total Hewan</div>
@@ -124,50 +147,29 @@
                                             <div class="mobile-row">
                                                 <div>
                                                     <div class="mobile-label">Total Harga</div>
-                                                    <div class="mobile-value price-tag">Rp
-                                                        {{ number_format($item->total_harga, 0, ',', '.') }}</div>
+                                                    <div class="mobile-value price-tag">Rp {{ number_format($item->total_harga, 0, ',', '.') }}</div>
                                                 </div>
                                             </div>
-                                            @if ($item->bukti_pembayaran)
+                                            @if ($item->alasan_penolakan)
                                                 <div class="mobile-row">
                                                     <div>
-                                                        <div class="mobile-label">Bukti Pembayaran</div>
-                                                        <div class="mobile-value">
-                                                            <a href="{{ Storage::url($item->bukti_pembayaran) }}"
-                                                                target="_blank" class="btn btn-sm btn-outline-primary">
-                                                                <i class="fas fa-eye me-1"></i> Lihat Bukti
-                                                            </a>
-                                                        </div>
+                                                        <div class="mobile-label">Alasan Ditolak</div>
+                                                        <div class="mobile-value" style="color: #dc3545;">{{ $item->alasan_penolakan }}</div>
                                                     </div>
                                                 </div>
                                             @endif
                                         </div>
                                         <div class="mobile-payment-actions">
-                                            @if ($item->status == 'menunggu verifikasi')
-                                                <button type="button" class="btn btn-success btn-sm flex-fill"
-                                                    data-toggle="modal" data-target="#verifyModal{{ $item->id }}">
-                                                    <i class="fas fa-check me-1"></i> Setujui
-                                                </button>
-                                                <button type="button" class="btn btn-danger btn-sm flex-fill"
-                                                    data-toggle="modal" data-target="#rejectModal{{ $item->id }}">
-                                                    <i class="fas fa-times me-1"></i> Tolak
-                                                </button>
-                                            @else
-                                                <button type="button" class="btn btn-outline-info btn-sm flex-fill"
-                                                    data-toggle="modal" data-target="#statusModal{{ $item->id }}">
-                                                    <i class="fas fa-info-circle me-1"></i> Detail Status
-                                                </button>
-                                            @endif
+                                            <button type="button" class="btn btn-outline-info btn-sm flex-fill" data-toggle="modal" data-target="#statusModal{{ $item->id }}">
+                                                <i class="fas fa-info-circle me-1"></i> Detail Status
+                                            </button>
                                         </div>
                                     </div>
                                 @empty
                                     <div class="empty-state">
-                                        <div class="empty-state-icon">
-                                            <i class="fas fa-receipt"></i>
-                                        </div>
-                                        <h4 class="text-gray-700 mb-3">Belum Ada Pembayaran</h4>
-                                        <p class="text-gray-500 mb-4">Tidak ada data pembayaran peserta yang perlu
-                                            diverifikasi.</p>
+                                        <div class="empty-state-icon"><i class="fas fa-receipt"></i></div>
+                                        <h4 class="text-gray-700 mb-3">Belum Ada Pembayaran Ditolak</h4>
+                                        <p class="text-gray-500 mb-4">Tidak ada data pembayaran yang ditolak.</p>
                                     </div>
                                 @endforelse
                             </div>
